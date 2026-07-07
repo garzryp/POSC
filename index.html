@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linear Combination Solver — 4 Vectors</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#181b22; --panel2:#1e222b; --border:#2a2f3a;
+    --text:#e7e9ee; --muted:#9aa3b2; --accent:#5b8cff; --accent2:#2a3f70;
+    --ok:#3fbf7f; --bad:#ff6b6b; --mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55; padding:32px 16px;
+  }
+  .wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  h1{font-size:24px;font-weight:600;margin:0}
+  .sub{color:var(--muted);font-size:14px;margin:4px 0 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px 22px}
+  .card h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;color:var(--muted);font-weight:500}
+  input[type=number]{
+    background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    color:var(--text);padding:9px 10px;font-family:var(--mono);font-size:13px;width:100%;
+  }
+  input[type=number]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent2)}
+  .vrow{display:grid;grid-template-columns:90px 1fr 1fr 1fr;gap:10px;align-items:center;margin-bottom:10px}
+  .vrow .lab{font-size:13px;font-weight:600}
+  .vrow .lab small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+  .hdr{display:grid;grid-template-columns:90px 1fr 1fr 1fr;gap:10px;font-size:11px;color:var(--muted);margin-bottom:6px}
+  .hdr span{text-align:center}
+  button{
+    width:100%;margin-top:14px;background:var(--accent);color:#fff;border:none;
+    border-radius:9px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  .result{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:14px}
+  .stat{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:500}
+  .stat .v{font-size:22px;font-weight:600}
+  .stat .d{font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .errgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+  .bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .pill{font-size:12px;padding:4px 10px;border-radius:20px;font-weight:600}
+  .pill.ok{background:rgba(63,191,127,.15);color:var(--ok)}
+  .pill.bad{background:rgba(255,107,107,.15);color:var(--bad)}
+  .sum{margin-left:auto;font-size:13px;color:var(--muted)}
+  .sum b{color:var(--text);font-size:16px}
+  .note{font-size:13px;color:var(--muted);margin:10px 0 0}
+  .status{font-size:13px;color:var(--muted);text-align:center;margin-top:10px;min-height:18px}
+  details{margin-top:6px}
+  summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:500}
+  details p{font-size:13px;color:var(--muted)}
+  code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div>
+    <h1>Linear combination solver</h1>
+    <p class="sub">Reach a target point from a start point using four vectors with positive integer coefficients. Goal: minimize the total sum of coefficients while landing within ~3 blocks.</p>
+  </div>
+
+  <input type="hidden" id="Ax" value="-0.5959331096902835">
+  <input type="hidden" id="Ay" value="0">
+  <input type="hidden" id="Az" value="-0.37732447218409587">
+  <input type="hidden" id="Bx" value="0.4937558075994001">
+  <input type="hidden" id="By" value="0">
+  <input type="hidden" id="Bz" value="-0.6284164728864629">
+  <input type="hidden" id="Cx" value="0.11223241979159582">
+  <input type="hidden" id="Cy" value="0">
+  <input type="hidden" id="Cz" value="0.19557332927076346">
+  <input type="hidden" id="Dx" value="0.4818002822266788">
+  <input type="hidden" id="Dy" value="0.321100812">
+  <input type="hidden" id="Dz" value="-0.591517189349877">
+
+  <div class="card">
+    <h2>Solver — start → target</h2>
+    <div class="grid3" style="margin-bottom:10px">
+      <div class="field"><label>Start X</label><input type="number" id="sx" placeholder="0" step="any"></div>
+      <div class="field"><label>Start Y</label><input type="number" id="sy" placeholder="0" step="any"></div>
+      <div class="field"><label>Start Z</label><input type="number" id="sz" placeholder="0" step="any"></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Target X</label><input type="number" id="ex" placeholder="0" step="any"></div>
+      <div class="field"><label>Target Y</label><input type="number" id="ey" placeholder="0" step="any"></div>
+      <div class="field"><label>Target Z</label><input type="number" id="ez" placeholder="0" step="any"></div>
+    </div>
+    <button onclick="solve()">Find best coefficients</button>
+    <div class="status" id="status"></div>
+
+    <div id="result" style="display:none">
+      <div class="bar">
+        <span id="pill" class="pill"></span>
+        <span class="sum">Total coefficients: <b id="tsum"></b></span>
+      </div>
+      <div class="result">
+        <div class="stat"><span class="k">a · A</span><span class="v" id="ra"></span><span class="d" id="da"></span></div>
+        <div class="stat"><span class="k">b · B</span><span class="v" id="rb"></span><span class="d" id="db"></span></div>
+        <div class="stat"><span class="k">c · C</span><span class="v" id="rc"></span><span class="d" id="dc"></span></div>
+        <div class="stat"><span class="k">d · D</span><span class="v" id="rd"></span><span class="d" id="dd"></span></div>
+      </div>
+      <div class="errgrid">
+        <div class="stat"><span class="k">Error X</span><span class="v" id="erx" style="font-size:16px"></span></div>
+        <div class="stat"><span class="k">Error Y</span><span class="v" id="ery" style="font-size:16px"></span></div>
+        <div class="stat"><span class="k">Error Z</span><span class="v" id="erz" style="font-size:16px"></span></div>
+      </div>
+      <p class="note" id="reached"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <p class="note" style="margin-top:0">The displacement is <code>(a·A + b·B + c·C + d·D) × (0.9, 1.5, 0.9)</code> — X and Z are scaled by 0.9, Y by 1.5. Each coefficient is a positive integer.</p>
+    <details open>
+      <summary>Algorithm</summary>
+      <p>
+        1. <b>Y axis first:</b> only D has a Y component, so <code>d ≈ ΔY / D.y</code>. The solver scans d in a small window around that estimate.<br>
+        2. <b>X/Z plane:</b> for each d, it sweeps b ≥ 0 and solves the remaining 2×2 system for a and c analytically, keeping only non-negative integers.<br>
+        3. <b>Objective:</b> among all valid solutions it keeps the one with the smallest total <code>a+b+c+d</code> (distance is the tie-breaker). Pruning stops the search as soon as the running sum can no longer beat the best found.
+      </p>
+    </details>
+    <details>
+      <summary>Why coefficients are shown as multiples of 64</summary>
+      <p>Each coefficient is broken down as <code>64×q + r</code>. Example: 260 = <code>64×4 + 4</code>.</p>
+    </details>
+  </div>
+
+</div>
+
+<script>
+function gv(id){return parseFloat(document.getElementById(id).value)||0}
+function getVecs(){return{
+  A:[gv('Ax'),gv('Ay'),gv('Az')],
+  B:[gv('Bx'),gv('By'),gv('Bz')],
+  C:[gv('Cx'),gv('Cy'),gv('Cz')],
+  D:[gv('Dx'),gv('Dy'),gv('Dz')]};}
+function fmt64(n){
+  n=Math.round(n); if(n===0)return'0';
+  const sg=n<0?'-':''; n=Math.abs(n);
+  const q=Math.floor(n/64),r=n%64;
+  let s; if(q===0)s=''+r; else if(r===0)s='64×'+q; else s='64×'+q+' + '+r;
+  return sg+s;}
+function s(id,v){document.getElementById(id).textContent=v}
+function col(id,c){document.getElementById(id).style.color=c}
+
+// Per-axis scale applied to the whole combination: displacement = combo .* SCALE
+const SCALE=[0.9,1.5,0.9];
+
+function forward(){
+  const {A,B,C,D}=getVecs();
+  const a=Math.round(gv('va')),b=Math.round(gv('vb')),c=Math.round(gv('vc')),d=Math.round(gv('vd'));
+  const X=(a*A[0]+b*B[0]+c*C[0]+d*D[0])*SCALE[0];
+  const Y=(a*A[1]+b*B[1]+c*C[1]+d*D[1])*SCALE[1];
+  const Z=(a*A[2]+b*B[2]+c*C[2]+d*D[2])*SCALE[2];
+  document.getElementById('fwd').style.display='grid';
+  s('fx',X.toFixed(3)); s('fy',Y.toFixed(3)); s('fz',Z.toFixed(3));
+}
+
+function solve(){
+  document.getElementById('result').style.display='none';
+  document.getElementById('status').textContent='Computing…';
+  setTimeout(runSolve,20);
+}
+
+function runSolve(){
+  const {A,B,C,D}=getVecs();
+  // Actual displacement = combo .* SCALE, so the combination must reach target/SCALE.
+  const Tx=gv('ex')-gv('sx'), Ty=gv('ey')-gv('sy'), Tz=gv('ez')-gv('sz');
+  const tx=Tx/SCALE[0], ty=Ty/SCALE[1], tz=Tz/SCALE[2];
+  const det=A[0]*C[2]-A[2]*C[0];
+  if(Math.abs(det)<1e-9){document.getElementById('status').textContent='A and C are collinear in the X/Z plane — cannot solve.';return;}
+
+  const dEst=D[1]!==0?ty/D[1]:0;
+  const dLo=Math.max(0,Math.round(dEst)-14), dHi=Math.max(0,Math.round(dEst)+14);
+  const scale=Math.max(Math.abs(tx),Math.abs(ty),Math.abs(tz),1);
+  const MAXB=Math.ceil(scale/0.15)+800;
+  const THRESH=3.0;
+  let best=null,bestAny=null;
+
+  for(let d=dLo;d<=dHi;d++){
+    const rx=tx-d*D[0], rz=tz-d*D[2];
+    for(let b=0;b<=MAXB;b++){
+      if(best && (b+d)>=best.sum) break;
+      if(!best && bestAny && (b+d)>=bestAny.sum) break;
+      const rx2=rx-b*B[0], rz2=rz-b*B[2];
+      const aF=(rx2*C[2]-rz2*C[0])/det;
+      const cF=(A[0]*rz2-A[2]*rx2)/det;
+      if(aF<-1||cF<-1) continue;
+      for(let ia=0;ia<2;ia++){
+        const a=ia?Math.ceil(aF):Math.round(aF); if(a<0)continue;
+        for(let ic=0;ic<2;ic++){
+          const c=ic?Math.ceil(cF):Math.round(cF); if(c<0)continue;
+          const sum=a+b+c+d;
+          const ex=Tx-(a*A[0]+b*B[0]+c*C[0]+d*D[0])*SCALE[0];
+          const ey=Ty-(a*A[1]+b*B[1]+c*C[1]+d*D[1])*SCALE[1];
+          const ez=Tz-(a*A[2]+b*B[2]+c*C[2]+d*D[2])*SCALE[2];
+          const dist=Math.sqrt(ex*ex+ey*ey+ez*ez);
+          const cand={a,b,c,d,ex,ey,ez,dist,sum};
+          if(!bestAny||sum<bestAny.sum||(sum===bestAny.sum&&dist<bestAny.dist)) bestAny=cand;
+          if(dist<=THRESH && (!best||sum<best.sum||(sum===best.sum&&dist<best.dist))) best=cand;
+        }
+      }
+    }
+  }
+
+  const r=best||bestAny;
+  if(!r){document.getElementById('status').textContent='No positive solution found.';return;}
+
+  const within=r.dist<=THRESH;
+  document.getElementById('status').textContent='';
+  document.getElementById('result').style.display='block';
+
+  const pill=document.getElementById('pill');
+  pill.className='pill '+(within?'ok':'bad');
+  pill.textContent=within?'within 3 blocks':'best approach ('+r.dist.toFixed(1)+' blocks)';
+
+  s('tsum',r.sum);
+  s('ra',r.a);s('da',fmt64(r.a));
+  s('rb',r.b);s('db',fmt64(r.b));
+  s('rc',r.c);s('dc',fmt64(r.c));
+  s('rd',r.d);s('dd',fmt64(r.d));
+  [['erx',r.ex],['ery',r.ey],['erz',r.ez]].forEach(function(p){
+    s(p[0],p[1].toFixed(3)); col(p[0],Math.abs(p[1])<=3?'var(--ok)':'var(--bad)');});
+
+  const fx=gv('sx')+(Tx-r.ex), fy=gv('sy')+(Ty-r.ey), fz=gv('sz')+(Tz-r.ez);
+  document.getElementById('reached').textContent=
+    'Landing point: ('+fx.toFixed(2)+', '+fy.toFixed(2)+', '+fz.toFixed(2)+') — distance to target: '+r.dist.toFixed(2)+' blocks.';
+}
+</script>
+</body>
+</html>
